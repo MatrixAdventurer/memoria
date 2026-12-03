@@ -7,8 +7,12 @@ from tests.conftest import MEMORY_STUB
 
 INVALID_PAGES = [{}, {"items": {}}, {"items": ""}, {"items": None}, [], "oops", 42]
 
+INVALID_CURSOR_PAGES = [
+    {"items": [], "next_cursor": value} for value in ("", False, 0, [], {}, ["next"])
+]
 
-@pytest.mark.parametrize("payload", INVALID_PAGES)
+
+@pytest.mark.parametrize("payload", INVALID_PAGES + INVALID_CURSOR_PAGES)
 @pytest.mark.parametrize("operation", ["list", "query"])
 def test_invalid_page_sync(sync_client, httpx_mock, payload, operation):
     httpx_mock.add_response(json=payload)
@@ -18,7 +22,7 @@ def test_invalid_page_sync(sync_client, httpx_mock, payload, operation):
     assert len(httpx_mock.get_requests()) == 1
 
 
-@pytest.mark.parametrize("payload", INVALID_PAGES)
+@pytest.mark.parametrize("payload", INVALID_PAGES + INVALID_CURSOR_PAGES)
 @pytest.mark.parametrize("operation", ["list", "query"])
 async def test_invalid_page_async(async_client, httpx_mock, payload, operation):
     httpx_mock.add_response(json=payload)
