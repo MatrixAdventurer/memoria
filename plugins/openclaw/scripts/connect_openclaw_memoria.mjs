@@ -64,7 +64,7 @@ const embeddingBaseUrlArg = readArg("--embedding-base-url", "").trim();
 const embeddingDimArg = readArg("--embedding-dim", "").trim();
 
 const embeddingDim =
-  embeddingDimArg.length > 0 ? Number(embeddingDimArg) : undefined;
+  process.argv.includes("--embedding-dim") ? Number(embeddingDimArg) : undefined;
 if (embeddingDim !== undefined && (
   !/^\+?[0-9]+$/.test(embeddingDimArg) || !Number.isSafeInteger(embeddingDim) || embeddingDim < 1
 )) {

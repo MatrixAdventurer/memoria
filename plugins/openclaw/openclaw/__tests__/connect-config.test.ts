@@ -98,3 +98,22 @@ it.skipIf(process.platform === "win32").each(dimensionCases)(
     }
   },
 );
+
+it.each([[""], ["   "], [undefined]])("rejects a missing or blank dimension (%s) without writing", (value) => {
+  const original = '{"plugins":{"entries":{"thememoria":{"config":{"embeddingDim":768}}}}}\n';
+  writeFileSync(config, original);
+  const result = connect("--mode", "local", "--db-url", "mysql://localhost/memory",
+    "--embedding-api-key", "fixture", "--embedding-model", "new-model",
+    "--embedding-dim", ...(value === undefined ? [] : [value]));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toMatch(/embedding-dim/i);
+  expect(readFileSync(config, "utf8")).toBe(original);
+});
+
+it("keeps an existing dimension when the flag is omitted", () => {
+  writeFileSync(config, '{"plugins":{"entries":{"thememoria":{"config":{"embeddingDim":768}}}}}');
+  const result = connect("--mode", "local", "--db-url", "mysql://localhost/memory",
+    "--embedding-api-key", "fixture");
+  expect(result.status).toBe(0);
+  expect(JSON.parse(readFileSync(config, "utf8")).plugins.entries.thememoria.config.embeddingDim).toBe(768);
+});
