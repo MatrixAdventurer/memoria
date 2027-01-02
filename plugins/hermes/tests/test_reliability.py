@@ -413,6 +413,35 @@ def test_search_within_budget_preserves_full_rows(factory):
     assert response == {"success": True, "result": rows}
 
 
+def test_search_uses_space_left_by_short_hits_before_excerpting(factory):
+    make, server = factory
+    p = make()
+    content = '图"\\\n' * 3000 + " The office is closed on Fridays."
+    rows = [
+        {
+            "memory_id": "a" * 32,
+            "memory_type": "semantic",
+            "subject_id": p._subject,
+            "content": content,
+            "extra_metadata": {"note": "m" * 14000},
+        },
+        {"memory_id": "b" * 32, "subject_id": p._subject, "content": "another result"},
+    ]
+    server.retrieve_handler = lambda r, b: httpx.Response(200, json=rows)
+    raw = p.handle_tool_call("memoria_search", {"query": "matching fact", "top_k": 2})
+    response = json.loads(raw)
+    assert len(raw) <= 30000
+    assert response["success"] and response["truncated"]
+    first, second = response["result"]
+    assert first["memory_id"] == rows[0]["memory_id"]
+    assert first["content"].endswith(" The office is closed on Fridays.")
+    assert first["content"] == content
+    assert first["content_truncated"] is False
+    assert first["truncated"] is True
+    assert "extra_metadata" not in first
+    assert second == rows[1]
+
+
 def test_profile_pages_after_output_budget_truncation(factory):
     make, server = factory
     p = make()

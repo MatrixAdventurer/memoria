@@ -267,9 +267,10 @@ the top hit's ID, type and a content excerpt marked `content_truncated: true`
 when space permits. The wrapper asks the model to verify the full record before
 relying on an excerpt. The limit includes the wrapper, warning and escaped JSON.
 Explicit tool arguments/results are bounded too.
-Search results exceeding the 30,000-character tool budget are bounded per hit,
-retaining each ID and a marked content excerpt when needed, so an oversized
-leading record cannot hide later matches. Within-budget responses keep full records.
+Search results exceeding the 30,000-character tool budget first omit metadata
+from oversized hits. If the compacted results still do not fit, the plugin
+bounds each hit, retaining its ID and a marked content excerpt when needed.
+Within-budget responses keep full records.
 If a multi-hit response exceeds the 1 MiB HTTP limit before formatting, search and
 automatic recall request just the top hit once more. The search tool marks this
 reduced result with `truncated: true`. The same HTTP limit applies to that one hit.

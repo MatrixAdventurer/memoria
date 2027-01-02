@@ -195,28 +195,34 @@ def _search_json(rows: list, *, fewer_hits: bool = False) -> str:
     # Reserve an equal serialized share for every hit, including JSON separators.
     # This keeps all valid top_k hits discoverable even when several are oversized.
     row_budget = (30000 - len(encode([], truncated=True))) // len(rows) - 2
-    reduced = []
+    compacted = []
+    oversized = []
     for row in rows:
         if len(json.dumps(row, ensure_ascii=False)) <= row_budget:
-            reduced.append(row)
+            compacted.append(row)
             continue
-        content = str(row.get("content", ""))
         slim = {
             "memory_id": row.get("memory_id"),
             "memory_type": row.get("memory_type"),
-            "content": content,
+            "content": str(row.get("content", "")),
             "content_truncated": False,
             "truncated": True,
         }
-        # Try the full text without metadata before falling back to a bounded excerpt.
+        compacted.append(slim)
+        oversized.append(slim)
+    # Short hits can leave enough room for every compacted hit's full text.
+    encoded = encode(compacted, truncated=True)
+    if len(encoded) <= 30000:
+        return encoded
+
+    for slim in oversized:
         while len(json.dumps(slim, ensure_ascii=False)) > row_budget:
             text = slim["content"]
             if not text:
                 raise APIError("invalid_response")
             slim["content"] = text[:6000] if len(text) > 6000 else text[: len(text) // 2]
             slim["content_truncated"] = True
-        reduced.append(slim)
-    return encode(reduced, truncated=True)
+    return encode(compacted, truncated=True)
 
 
 def _profile_json(page: dict, *, request_cursor: str | None = None) -> str:
